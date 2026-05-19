@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "$SPOR Outbreak Terminal"
+version = "1.0.0"
+id = "artifacts/spor"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22741
+
+[services.development]
+run = "pnpm --filter @workspace/spor run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/spor", "run", "build" ]
+publicDir = "artifacts/spor/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22741"
+BASE_PATH = "/"

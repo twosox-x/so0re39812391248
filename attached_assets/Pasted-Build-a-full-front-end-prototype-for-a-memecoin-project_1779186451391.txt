@@ -1,0 +1,176 @@
+Build a full front-end prototype for a memecoin project called $SPOR.
+
+Core concept:
+$SPOR is a hostile on-chain infection meme coin. Wallets become “infected”, “exposed”, “dormant”, or “mutated”. The website is the main product: an interactive outbreak terminal where users explore a 3D bubble map of infected wallets.
+
+IMPORTANT:
+This is a front-end prototype only. Use mock data. Do not build real wallet spam, real token transfers, or real blockchain execution yet.
+
+VISUAL STYLE:
+- Main color: deep black / near-black
+- UI glow color: dangerous red
+- Secondary accents: dark crimson, warning orange, terminal grey
+- Style: DEFCON terminal + retro virus monitor + Plague Inc + SCP archive + military outbreak command UI
+- No cute design
+- No clean corporate SaaS look
+- No bright neon rainbow colors
+- Make it feel hostile, classified, and alive
+- Everything should feel like an emergency outbreak OS
+
+LAYOUT:
+Two-page app only:
+1. Main Outbreak Terminal
+2. Protocol / Lore page
+
+No normal page scrolling on the main page.
+Scrolling is only allowed inside draggable/resizable windows or panels.
+
+MAIN PAGE REQUIREMENTS:
+Create a full-screen “SPOR OUTBREAK TERMINAL” interface.
+
+The center of the page must be a 3D interactive bubble/network map of wallets:
+- Use Three.js or React Three Fiber
+- Black void background
+- Wallets appear as glowing red spheres/bubbles
+- Bigger bubbles = more $SPOR held
+- Brighter bubbles = recently infected
+- Lines connect wallets by infection lineage
+- Clusters represent infection waves
+- User can rotate, zoom, pan, and explore the 3D space
+- Hovering a bubble shows wallet info tooltip:
+  - Wallet short address
+  - Status: Infected / Exposed / Dormant / Mutated
+  - $SPOR balance
+  - Infection generation
+  - Infected by
+  - Timestamp
+- Clicking a bubble opens a draggable window with deeper wallet data
+
+UI WINDOWS:
+Build an OS-style window system:
+- Windows can be dragged
+- Windows can be closed
+- Windows can be resized if possible
+- Retro title bars
+- Red glowing borders
+- Scanline / CRT subtle effect
+- Windows should feel like old malware dashboards / DEFCON command panels
+
+Default windows on the main terminal:
+1. Infection Feed
+   - Live fake feed of wallet infections
+   - Example: “WALLET 7xA9...F2B infected by WAVE-03”
+   - Auto-updates every few seconds with mock entries
+
+2. Outbreak Stats
+   - Total infected wallets
+   - Exposed wallets
+   - Dormant wallets
+   - Mutation waves completed
+   - Total $SPOR distributed
+   - Current infection velocity
+
+3. Mutation Waves
+   - Shows upcoming wave countdown
+   - Community-funded wave progress bar
+   - Target wallet queue
+   - Button: “Inject SOL”
+   - Button: “Donate $SPOR”
+   - Button: “Submit Target”
+   These buttons open fake modal flows only.
+
+4. Leaderboards
+   - Top Holders
+   - Top Infectors
+   - Top Injectors
+   - Use tabs inside the window
+
+5. System Alerts
+   - Random red warning alerts
+   - Examples:
+     “CONTAINMENT FAILURE”
+     “NEW CLUSTER DETECTED”
+     “DORMANT HOST REACTIVATED”
+     “MUTATION WAVE ARMED”
+
+TOP BAR:
+- Logo text: $SPOR
+- Subtitle: “ON-CHAIN INFECTION PROTOCOL”
+- Buttons:
+  - Terminal
+  - Protocol
+  - Connect Wallet
+- Fake connect wallet button should show a mock connected wallet state when clicked
+
+BOTTOM STATUS BAR:
+- Network: Solana
+- Infection State: Active
+- Current Wave: WAVE-04
+- Hosts Online
+- Red blinking “LIVE OUTBREAK” indicator
+
+INTERACTION DETAILS:
+- Add subtle ambient animation everywhere
+- Red pulsing glow around infected bubbles
+- Occasional glitch effects
+- Hover states should feel sharp and responsive
+- Buttons should have terminal-style click sounds if easy, otherwise visual click feedback
+- The 3D map should feel like the main attraction, not a background decoration
+
+PROTOCOL / LORE PAGE:
+Create a second page explaining the project in a cool terminal-document style.
+
+Sections:
+- What is $SPOR?
+- Infection States:
+  - Exposed: wallet has been targeted and can claim infection
+  - Infected: wallet holds at least 1 $SPOR
+  - Dormant: wallet no longer holds $SPOR, but historical infection remains recorded
+  - Mutated: wallet participated in a mutation wave or cross-chain event
+- Mutation Waves
+- Creator Rewards:
+  - Top Holders
+  - Top Infectors
+  - Top Injectors
+- The Infected Map
+- Future Cross-Chain Mutation
+
+COPY STYLE:
+Keep text short, hostile, and memetic.
+Examples:
+- “YOU ARE NOT EARLY. YOU ARE EXPOSED.”
+- “SPOR DOES NOT DIE. IT GOES DORMANT.”
+- “EVERY WALLET IS A HOST.”
+- “CONTAINMENT IS TEMPORARY.”
+- “MUTATION WAVE PENDING.”
+
+TECH:
+- React
+- Tailwind
+- Three.js or React Three Fiber
+- Use mock JSON data for wallets, infection events, stats, and leaderboards
+- Keep code modular:
+  - components/TerminalWindow
+  - components/BubbleMap3D
+  - components/InfectionFeed
+  - components/OutbreakStats
+  - components/MutationWaves
+  - components/Leaderboards
+  - components/SystemAlerts
+  - data/mockWallets
+  - data/mockEvents
+
+IMPORTANT UX:
+- Must look premium, not like a basic dashboard
+- Must be desktop-first but still usable on mobile
+- On mobile, draggable windows can become stacked cards
+- Keep performance smooth
+- Do not make the UI clutter unreadable
+- The 3D bubble map must be interactive and visually impressive
+
+FINAL OUTPUT:
+Build the working prototype with polished UI, mock data, and clear component structure.
+After building, give me a short report explaining:
+- what was implemented
+- where mock data lives
+- how to replace mock data with real wallet/indexer data later
