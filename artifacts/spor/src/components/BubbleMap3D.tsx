@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState, useEffect, useCallback, Component } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Html } from '@react-three/drei';
+import React, { useMemo, useRef, useState, useEffect, useCallback, Component, memo } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { OrbitControls, Html, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mockWallets, MockWallet } from '@/data/mockWallets';
 
@@ -8,57 +8,79 @@ interface BubbleMapProps {
   onWalletClick: (wallet: MockWallet) => void;
 }
 
-function WalletNode({ wallet, onWalletClick }: { wallet: MockWallet; onWalletClick: (w: MockWallet) => void }) {
-  const meshRef = useRef<THREE.Mesh>(null);
+const COLOR_MAP: Record<string, string> = {
+  Infected: '#dc1414',
+  Exposed: '#ff6600',
+  Dormant: '#555555',
+  Mutated: '#8b008b',
+};
+
+const WalletNode = memo(function WalletNode({
+  wallet,
+  onWalletClick,
+  texture,
+}: {
+  wallet: MockWallet;
+  onWalletClick: (w: MockWallet) => void;
+  texture: THREE.Texture;
+}) {
+  const spriteRef = useRef<THREE.Sprite>(null);
   const [hovered, setHovered] = useState(false);
 
-  const radius = Math.max(0.5, Math.min(4.5, Math.log10(wallet.sporBalance || 1) * 0.5));
-
-  const colorMap: Record<string, string> = {
-    Infected: '#dc1414',
-    Exposed: '#ff6600',
-    Dormant: '#555555',
-    Mutated: '#8b008b',
-  };
-  const color = colorMap[wallet.status] || '#dc1414';
+  const baseScale = Math.max(1, Math.min(4, Math.log10(wallet.sporBalance || 1) * 0.75));
+  const color = COLOR_MAP[wallet.status] || '#dc1414';
+  const hoverColor = '#ffffff';
 
   useFrame((state) => {
-    if (meshRef.current) {
-      meshRef.current.position.y = wallet.y + Math.sin(state.clock.elapsedTime + wallet.x) * 2;
-      const scaleBase = 1 + Math.sin(state.clock.elapsedTime * 2 + wallet.z) * 0.1;
-      meshRef.current.scale.setScalar(scaleBase);
+    if (spriteRef.current) {
+      const s = baseScale * (1 + Math.sin(state.clock.elapsedTime * 2 + wallet.z) * 0.08);
+      spriteRef.current.scale.set(s, s, 1);
     }
   });
 
   return (
     <group position={[wallet.x, wallet.y, wallet.z]}>
-      <mesh
-        ref={meshRef}
+      <sprite
+        ref={spriteRef}
         onClick={(e) => { e.stopPropagation(); onWalletClick(wallet); }}
         onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
         onPointerOut={() => { setHovered(false); document.body.style.cursor = 'auto'; }}
       >
-        <sphereGeometry args={[radius, 32, 32]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={hovered ? 1.5 : 0.8}
+        <spriteMaterial
+          map={texture}
+          color={hovered ? hoverColor : color}
           transparent
-          opacity={0.9}
+          alphaTest={0.01}
+          sizeAttenuation
         />
-      </mesh>
-      <pointLight distance={15} intensity={hovered ? 2 : 0.5} color={color} />
+      </sprite>
+      {hovered && <pointLight distance={20} intensity={3} color={color} />}
       {hovered && (
-        <Html distanceFactor={100} zIndexRange={[100, 0]}>
+        <Html zIndexRange={[100, 0]}>
           <div className="bg-background/90 border border-border p-2 min-w-[200px] pointer-events-none text-xs text-foreground uppercase tracking-wider shadow-[0_0_10px_rgba(220,20,20,0.5)]">
             <div className="border-b border-border/50 pb-1 mb-1 font-bold">NODE: {wallet.shortAddress}</div>
             <div className="flex justify-between py-0.5"><span>STATUS:</span> <span style={{ color }}>{wallet.status}</span></div>
             <div className="flex justify-between py-0.5"><span>$SPOR:</span> <span>{wallet.sporBalance.toLocaleString()}</span></div>
             <div className="flex justify-between py-0.5"><span>GEN:</span> <span>{wallet.infectionGen}</span></div>
+            <div className="flex justify-between py-0.5"><span>INF BY:</span> <span>{wallet.infectedBy || 'GENESIS'}</span></div>
           </div>
         </Html>
       )}
     </group>
+  );
+});
+
+function SporeNodes({ onWalletClick }: { onWalletClick: (w: MockWallet) => void }) {
+  const texture = useTexture('/spore-logo.svg');
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+
+  return (
+    <>
+      {mockWallets.map(wallet => (
+        <WalletNode key={wallet.id} wallet={wallet} onWalletClick={onWalletClick} texture={texture} />
+      ))}
+    </>
   );
 }
 
@@ -67,42 +89,80 @@ function Connections({ wallets }: { wallets: MockWallet[] }) {
     const pts: THREE.Vector3[] = [];
     const walletMap = new Map(wallets.map(w => [w.id, w]));
     wallets.forEach(w => {
-      w.connections.forEach(targetId => {
-        const target = walletMap.get(targetId);
-        if (target) {
+      if (w.infectedById) {
+        const parent = walletMap.get(w.infectedById);
+        if (parent) {
           pts.push(new THREE.Vector3(w.x, w.y, w.z));
-          pts.push(new THREE.Vector3(target.x, target.y, target.z));
+          pts.push(new THREE.Vector3(parent.x, parent.y, parent.z));
         }
-      });
+      }
     });
     return new THREE.BufferGeometry().setFromPoints(pts);
   }, [wallets]);
 
   return (
     <lineSegments geometry={lines}>
-      <lineBasicMaterial color="#ff0000" transparent opacity={0.15} linewidth={1} />
+      <lineBasicMaterial color="#ff2020" transparent opacity={0.65} />
     </lineSegments>
   );
 }
 
 function Particles() {
-  const count = 1000;
-  const { positions, geo } = useMemo(() => {
+  const count = 300;
+  const geo = useMemo(() => {
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count * 3; i++) pos[i] = (Math.random() - 0.5) * 200;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return { positions: pos, geo: g };
+    return g;
   }, []);
-  void positions;
   return (
     <points geometry={geo}>
-      <pointsMaterial color="#dc1414" size={0.5} transparent opacity={0.3} sizeAttenuation />
+      <pointsMaterial color="#dc1414" size={0.5} transparent opacity={0.25} sizeAttenuation />
     </points>
   );
 }
 
+function CameraFocus({
+  focusTargetRef,
+  controlsRef,
+}: {
+  focusTargetRef: React.MutableRefObject<THREE.Vector3 | null>;
+  controlsRef: React.MutableRefObject<any>;
+}) {
+  const { camera } = useThree();
+  const camGoal = useRef(new THREE.Vector3());
+
+  useFrame(() => {
+    const target = focusTargetRef.current;
+    const controls = controlsRef.current;
+    if (!target || !controls) return;
+
+    controls.target.lerp(target, 0.07);
+    camGoal.current.set(target.x, target.y + 4, target.z + 26);
+    camera.position.lerp(camGoal.current, 0.05);
+    controls.update();
+
+    if (
+      controls.target.distanceTo(target) < 0.4 &&
+      camera.position.distanceTo(camGoal.current) < 0.4
+    ) {
+      focusTargetRef.current = null;
+    }
+  });
+
+  return null;
+}
+
 function ThreeScene({ onWalletClick }: BubbleMapProps) {
+  const controlsRef = useRef<any>(null);
+  const focusTargetRef = useRef<THREE.Vector3 | null>(null);
+
+  const handleWalletClick = useCallback((wallet: MockWallet) => {
+    focusTargetRef.current = new THREE.Vector3(wallet.x, wallet.y, wallet.z);
+    onWalletClick(wallet);
+  }, [onWalletClick]);
+
   return (
     <Canvas camera={{ position: [0, 0, 80], fov: 60 }}>
       <color attach="background" args={['#000000']} />
@@ -111,10 +171,18 @@ function ThreeScene({ onWalletClick }: BubbleMapProps) {
       <directionalLight position={[10, 10, 10]} intensity={0.5} />
       <Particles />
       <Connections wallets={mockWallets} />
-      {mockWallets.map(wallet => (
-        <WalletNode key={wallet.id} wallet={wallet} onWalletClick={onWalletClick} />
-      ))}
-      <OrbitControls enablePan enableZoom enableRotate dampingFactor={0.05} enableDamping />
+      <React.Suspense fallback={null}>
+        <SporeNodes onWalletClick={handleWalletClick} />
+      </React.Suspense>
+      <OrbitControls
+        ref={controlsRef}
+        enablePan
+        enableZoom
+        enableRotate
+        dampingFactor={0.05}
+        enableDamping
+      />
+      <CameraFocus focusTargetRef={focusTargetRef} controlsRef={controlsRef} />
     </Canvas>
   );
 }
@@ -152,16 +220,17 @@ function BubbleMap2DFallback({ onWalletClick }: BubbleMapProps) {
     ctx.fillStyle = radialGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Random background particles
+    // Background particles (reduced for performance)
     ctx.save();
-    for (let i = 0; i < 200; i++) {
+    ctx.fillStyle = 'rgba(220,20,20,0.3)';
+    for (let i = 0; i < 60; i++) {
       const px = ((i * 137.5) % W);
       const py = ((i * 97.3) % H);
-      const blink = Math.sin(t * 2 + i) > 0.7 ? 0.6 : 0.2;
-      ctx.fillStyle = `rgba(220,20,20,${blink})`;
-      ctx.beginPath();
-      ctx.arc(px, py, 0.8, 0, Math.PI * 2);
-      ctx.fill();
+      if (Math.sin(t * 2 + i) > 0.5) {
+        ctx.beginPath();
+        ctx.arc(px, py, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
 
@@ -174,21 +243,20 @@ function BubbleMap2DFallback({ onWalletClick }: BubbleMapProps) {
       sy: cy + w.y * scale,
     });
 
-    // Draw connections
-    const walletMap = new Map(mockWallets.map(w => [w.id, w]));
-    ctx.strokeStyle = 'rgba(220,20,20,0.12)';
+    // Draw directed infection connections (child → parent only)
+    const walletMap2D = new Map(mockWallets.map(w => [w.id, w]));
+    ctx.strokeStyle = 'rgba(220,20,20,0.15)';
     ctx.lineWidth = 0.8;
     mockWallets.forEach(w => {
+      if (!w.infectedById) return;
+      const parent = walletMap2D.get(w.infectedById);
+      if (!parent) return;
       const { sx, sy } = toScreen(w);
-      w.connections.slice(0, 2).forEach(targetId => {
-        const target = walletMap.get(targetId);
-        if (!target) return;
-        const { sx: tx, sy: ty } = toScreen(target);
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-      });
+      const { sx: tx, sy: ty } = toScreen(parent);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
     });
 
     const glowColorRgba: Record<string, string> = {
@@ -198,45 +266,34 @@ function BubbleMap2DFallback({ onWalletClick }: BubbleMapProps) {
       Mutated: 'rgba(139,0,139',
     };
 
-    // Draw bubbles
+    // Draw bubbles (single shadow pass per node for perf)
     mockWallets.forEach(w => {
       const floatY = Math.sin(t + w.x * 0.3) * 3 * scale;
-      const { sx } = toScreen(w);
-      const sy = toScreen(w).sy + floatY;
+      const sx = cx + w.x * scale;
+      const sy = cy + w.y * scale + floatY;
       const r = Math.max(3, Math.min(22, Math.log10(w.sporBalance || 1) * 3)) * scale * 0.6;
       const pulse = 1 + Math.sin(t * 2 + w.z * 0.5) * 0.08;
       const color = colorMap[w.status] || '#dc1414';
       const glowBase = glowColorRgba[w.status] || 'rgba(220,20,20';
 
       ctx.save();
-      ctx.shadowColor = `${glowBase},1)`;
-      ctx.shadowBlur = 10 * pulse;
+      ctx.shadowColor = `${glowBase},0.9)`;
+      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(sx, sy, r * pulse, 0, Math.PI * 2);
       ctx.fillStyle = color + '33';
       ctx.fill();
-
-      ctx.shadowBlur = 5;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
-      ctx.arc(sx, sy, r * 0.75 * pulse, 0, Math.PI * 2);
-      ctx.fillStyle = color + 'cc';
+      ctx.arc(sx, sy, r * 0.7 * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = color + 'bb';
       ctx.fill();
-
-      ctx.shadowBlur = 2;
       ctx.beginPath();
-      ctx.arc(sx, sy, r * 0.35 * pulse, 0, Math.PI * 2);
+      ctx.arc(sx, sy, r * 0.32 * pulse, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
       ctx.restore();
     });
-
-    // Scanline overlay
-    ctx.save();
-    for (let y = 0; y < H; y += 4) {
-      ctx.fillStyle = 'rgba(0,0,0,0.06)';
-      ctx.fillRect(0, y, W, 2);
-    }
-    ctx.restore();
 
     animRef.current = requestAnimationFrame(draw);
   }, []);
@@ -285,6 +342,30 @@ function BubbleMap2DFallback({ onWalletClick }: BubbleMapProps) {
     if (tooltip) onWalletClick(tooltip.wallet);
   }, [tooltip, onWalletClick]);
 
+  const handleTouchEnd = useCallback((e: React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    e.preventDefault();
+    const touch = e.changedTouches[0];
+    const rect = canvas.getBoundingClientRect();
+    const mx = touch.clientX - rect.left;
+    const my = touch.clientY - rect.top;
+    const W = canvas.width;
+    const H = canvas.height;
+    const scale = Math.min(W, H) / 120;
+    const cx = W / 2;
+    const cy = H / 2;
+    for (const w of mockWallets) {
+      const sx = cx + w.x * scale;
+      const sy = cy + w.y * scale;
+      const r = Math.max(3, Math.min(22, Math.log10(w.sporBalance || 1) * 3)) * scale * 0.6;
+      if ((mx - sx) ** 2 + (my - sy) ** 2 < (r * 2.5) ** 2) {
+        onWalletClick(w);
+        break;
+      }
+    }
+  }, [onWalletClick]);
+
   return (
     <div className="absolute inset-0 bg-black overflow-hidden">
       <canvas
@@ -293,7 +374,8 @@ function BubbleMap2DFallback({ onWalletClick }: BubbleMapProps) {
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setTooltip(null)}
         onClick={handleClick}
-        style={{ cursor: tooltip ? 'pointer' : 'crosshair' }}
+        onTouchEnd={handleTouchEnd}
+        style={{ cursor: tooltip ? 'pointer' : 'crosshair', touchAction: 'pan-x pan-y' }}
       />
       {tooltip && (
         <div
@@ -377,10 +459,12 @@ function WebGLChecker({ onNoWebGL, onWalletClick }: { onNoWebGL: () => void } & 
 }
 
 export function BubbleMap3D({ onWalletClick }: BubbleMapProps) {
+  // SVG textures fail silently in mobile WebGL — force 2D canvas on mobile
+  const [isMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [use2D, setUse2D] = useState(false);
   const handleNoWebGL = useCallback(() => setUse2D(true), []);
 
-  if (use2D) {
+  if (isMobile || use2D) {
     return (
       <div className="absolute inset-0 bg-black">
         <BubbleMap2DFallback onWalletClick={onWalletClick} />

@@ -51,7 +51,7 @@ export function SystemAlerts() {
         <div key={alert.id} className="relative bg-destructive/20 border border-destructive text-destructive-foreground p-3 animate-in fade-in slide-in-from-top-2">
           <div className="absolute inset-0 bg-destructive/10 blink pointer-events-none"></div>
           <div className="relative z-10 flex justify-between items-start">
-            <span className="font-bold text-shadow tracking-widest">[WARNING]: {alert.msg}</span>
+            <span className="font-bold text-shadow tracking-widest text-white">[WARNING]: {alert.msg}</span>
             <button onClick={() => setAlerts(curr => curr.filter(a => a.id !== alert.id))} className="hover:text-white ml-2">
               <X size={14} />
             </button>

@@ -1,9 +1,19 @@
-import React, { useState } from 'react';
-import { mockLeaderboards } from '@/data/mockEvents';
+import React, { useState, useEffect } from 'react';
+import { fetchLeaderboards, type LeaderboardData } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 export function Leaderboards() {
   const [tab, setTab] = useState<'HOLDERS' | 'INFECTORS' | 'INJECTORS'>('HOLDERS');
+  const [data, setData] = useState<LeaderboardData | null>(null);
+
+  useEffect(() => {
+    fetchLeaderboards().then(setData).catch(console.error);
+    // TODO:BACKEND — refresh on each new wave event via WebSocket
+    const id = setInterval(() => fetchLeaderboards().then(setData).catch(console.error), 60_000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!data) return <div className="flex flex-col h-full animate-pulse" />;
 
   const getStatusColor = (status: string) => {
     switch(status) {
@@ -41,7 +51,7 @@ export function Leaderboards() {
               <span className="col-span-4 text-right">BALANCE</span>
               <span className="col-span-2 text-right">STAT</span>
             </div>
-            {mockLeaderboards.topHolders.map((row, i) => (
+            {data.topHolders.map((row, i) => (
               <div key={i} className="grid grid-cols-12 py-1 items-center hover:bg-card">
                 <span className={cn("col-span-1", i < 3 ? "text-primary font-bold" : "text-muted-foreground")}>{i + 1}</span>
                 <span className="col-span-5 opacity-90">{row.address}</span>
@@ -60,7 +70,7 @@ export function Leaderboards() {
               <span className="col-span-3 text-right">COUNT</span>
               <span className="col-span-2 text-right">WAVE</span>
             </div>
-            {mockLeaderboards.topInfectors.map((row, i) => (
+            {data.topInfectors.map((row, i) => (
               <div key={i} className="grid grid-cols-12 py-1 items-center hover:bg-card">
                 <span className={cn("col-span-1", i < 3 ? "text-primary font-bold" : "text-muted-foreground")}>{i + 1}</span>
                 <span className="col-span-6 opacity-90">{row.address}</span>
@@ -79,7 +89,7 @@ export function Leaderboards() {
               <span className="col-span-4 text-right">INJECTED</span>
               <span className="col-span-2 text-right">TXs</span>
             </div>
-            {mockLeaderboards.topInjectors.map((row, i) => (
+            {data.topInjectors.map((row, i) => (
               <div key={i} className="grid grid-cols-12 py-1 items-center hover:bg-card">
                 <span className={cn("col-span-1", i < 3 ? "text-primary font-bold" : "text-muted-foreground")}>{i + 1}</span>
                 <span className="col-span-5 opacity-90">{row.address}</span>

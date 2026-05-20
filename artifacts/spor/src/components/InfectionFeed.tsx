@@ -1,19 +1,26 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { mockEvents, InfectionEvent } from '@/data/mockEvents';
+import { fetchEvents } from '@/lib/api';
+import { type InfectionEvent } from '@/data/mockEvents';
 import { cn } from '@/lib/utils';
 
 export function InfectionFeed() {
-  const [events, setEvents] = useState<InfectionEvent[]>(mockEvents.slice(0, 20));
+  const [events, setEvents] = useState<InfectionEvent[]>([]);
   const feedEndRef = useRef<HTMLDivElement>(null);
+  const cachedRef = useRef<InfectionEvent[]>([]);
 
   useEffect(() => {
+    fetchEvents(20).then(data => {
+      setEvents(data);
+      cachedRef.current = data;
+    }).catch(console.error);
+
+    // TODO:BACKEND — replace polling with WebSocket for live feed
     const interval = setInterval(() => {
-      setEvents(prev => {
-        const nextMockEvent = mockEvents[Math.floor(Math.random() * mockEvents.length)];
-        const newEvent = { ...nextMockEvent, id: `evt-${Date.now()}` };
-        const newEvents = [newEvent, ...prev].slice(0, 50);
-        return newEvents;
-      });
+      const pool = cachedRef.current;
+      if (!pool.length) return;
+      const next = pool[Math.floor(Math.random() * pool.length)];
+      const newEvent = { ...next, id: `evt-${Date.now()}` };
+      setEvents(prev => [newEvent, ...prev].slice(0, 50));
     }, 3000);
     return () => clearInterval(interval);
   }, []);

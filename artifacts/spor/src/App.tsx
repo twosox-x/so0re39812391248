@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Terminal from "@/pages/Terminal";
 import Protocol from "@/pages/Protocol";
+import RewardsTerminal from "@/pages/RewardsTerminal";
 
 const queryClient = new QueryClient();
 
@@ -13,6 +14,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Terminal} />
       <Route path="/protocol" component={Protocol} />
+      <Route path="/rewards" component={RewardsTerminal} />
       <Route component={NotFound} />
     </Switch>
   );

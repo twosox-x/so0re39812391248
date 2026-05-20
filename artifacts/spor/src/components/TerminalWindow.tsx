@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import Draggable from 'react-draggable';
-import { X } from 'lucide-react';
+import { Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface TerminalWindowProps {
@@ -9,6 +9,7 @@ interface TerminalWindowProps {
   defaultPosition?: { x: number; y: number };
   defaultSize?: { width: number; height: number };
   onClose?: () => void;
+  minimized?: boolean;
   className?: string;
   zIndex?: number;
   onClick?: () => void;
@@ -20,12 +21,13 @@ export function TerminalWindow({
   defaultPosition = { x: 0, y: 0 },
   defaultSize = { width: 300, height: 400 },
   onClose,
+  minimized = false,
   className,
   zIndex = 10,
   onClick
 }: TerminalWindowProps) {
   const nodeRef = useRef<HTMLDivElement>(null);
-  
+
   return (
     <Draggable
       nodeRef={nodeRef}
@@ -41,24 +43,27 @@ export function TerminalWindow({
           "shadow-[0_0_8px_rgba(220,20,20,0.4)]",
           className
         )}
-        style={{ width: defaultSize.width, height: defaultSize.height, zIndex }}
+        style={{
+          width: defaultSize.width,
+          height: defaultSize.height,
+          zIndex,
+          visibility: minimized ? 'hidden' : 'visible',
+          pointerEvents: minimized ? 'none' : undefined,
+        }}
       >
-        <div className="window-handle bg-border/50 px-2 py-1 flex items-center justify-between cursor-move">
-          <span className="text-foreground text-xs font-bold tracking-widest uppercase">{title}</span>
+        <div className="window-handle bg-border/50 px-2 py-1 flex items-center justify-between cursor-move select-none">
+          <span className="text-foreground text-xs font-bold tracking-widest uppercase truncate flex-1 mr-2">{title}</span>
           {onClose && (
-            <button 
-              onClick={(e) => {
-                e.stopPropagation();
-                onClose();
-              }} 
-              className="text-foreground/70 hover:text-foreground hover:bg-destructive/50 transition-colors p-0.5"
+            <button
+              onClick={(e) => { e.stopPropagation(); onClose(); }}
+              className="text-foreground/70 hover:text-primary hover:bg-primary/20 transition-colors p-0.5 shrink-0"
+              title="Close"
             >
-              <X size={14} />
+              <Minus size={12} />
             </button>
           )}
         </div>
-        <div className="flex-1 overflow-y-auto p-3 relative">
-          <div className="scanline-overlay pointer-events-none opacity-50 absolute inset-0"></div>
+        <div className="window-content flex-1 overflow-y-auto p-3">
           {children}
         </div>
       </div>

@@ -8,6 +8,7 @@ export interface MockWallet {
   sporBalance: number;
   infectionGen: number;
   infectedBy: string;
+  infectedById: string;
   timestamp: string;
   x: number; y: number; z: number;
   connections: string[];
@@ -43,6 +44,7 @@ const generateWallets = (count: number): MockWallet[] => {
       sporBalance: Math.floor(Math.random() * 50000) + 1,
       infectionGen: Math.floor(Math.random() * 6) + 1,
       infectedBy: i === 0 ? 'GENESIS' : '',
+      infectedById: '',
       timestamp: new Date(now - Math.floor(Math.random() * 86400000 * 30)).toISOString(),
       x: (Math.random() - 0.5) * 100,
       y: (Math.random() - 0.5) * 100,
@@ -51,12 +53,13 @@ const generateWallets = (count: number): MockWallet[] => {
     });
   }
   
-  // Create connections
+  // Create infection tree connections
   wallets.forEach(w => {
     if (w.infectedBy !== 'GENESIS') {
       const parent = wallets[Math.floor(Math.random() * wallets.length)];
       if (parent.id !== w.id) {
         w.infectedBy = parent.shortAddress;
+        w.infectedById = parent.id;
         w.connections.push(parent.id);
         parent.connections.push(w.id);
       }
